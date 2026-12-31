@@ -1,6 +1,6 @@
 # spotify transfer
 
-Copies one Spotify account to another, and neither account needs Premium. It covers playlists (order, descriptions, custom covers), liked songs in the same order, albums, artists, podcasts, episodes and audiobooks.
+Copies one Spotify account to another. You need one Premium account to set it up, but the two accounts you copy between can both be free. It covers playlists (order, descriptions, custom covers), liked songs in the same order, albums, artists, podcasts, episodes and audiobooks.
 
 Use it in your browser at [keys.crowned.tools/transfer-spotify-account](https://keys.crowned.tools/transfer-spotify-account), or get the Windows app from the [releases page](https://github.com/crownedtools/downloads/releases).
 
