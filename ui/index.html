@@ -5,9 +5,9 @@
 <title>Spotify Transfer</title>
 <style>
   :root{
-    --bg:#151416; --line:#2c2a2e; --text:#f3f0f2; --dim:#a39da2; --faint:#8b858a;
-    --pink:#ff6fb0; --ink:#1c0812; --tank:#2a1420; --tank2:#341827;
-    --ok:#8fd6a8; --bad:#ff8a80; --warn:#eec06a;
+    --bg:#101114; --line:#2a2c33; --text:#ececef; --dim:#a9abb5; --faint:#8a8c96;
+    --c:#1ed760; --ink:#06170c; --tank:#0d2417; --tank2:#112d1d;
+    --ok:#1ed760; --bad:#ff8a80; --warn:#eec06a;
     --ui:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -15,16 +15,16 @@
   body{background:var(--bg);color:var(--text);font:400 14px/1.45 var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
   button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;text-align:left}
   button{cursor:pointer}
-  button:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#3a373c;border:3px solid var(--bg);border-radius:9px}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#383a42;border:3px solid var(--bg);border-radius:9px}
   .app{display:grid;grid-template-columns:minmax(560px,57%) 1fr;height:100%}
 
   /* two tanks: account 2 rises until it is level with account 1 */
   .stage{position:relative;overflow:hidden;background:var(--tank)}
   .tank{position:absolute;top:0;bottom:0;width:50%}
   .t1{left:0;background:var(--tank2)}.t2{left:50%}
-  .layer{position:absolute;inset:0;padding:28px 30px;display:flex;flex-direction:column;color:var(--pink);pointer-events:none}
-  .fill{background:var(--pink);color:var(--ink);clip-path:inset(100% 0 0 0)}
+  .layer{position:absolute;inset:0;padding:28px 30px;display:flex;flex-direction:column;color:var(--c);pointer-events:none}
+  .fill{background:var(--c);color:var(--ink);clip-path:inset(100% 0 0 0)}
   .t1 .fill{z-index:0}
   .t2 .base{z-index:0}.t2 .fill{z-index:2}
   #air{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -38,51 +38,60 @@
   .seam{position:absolute;z-index:3;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);transition:opacity 1.2s}
   .stage.level .seam{opacity:0}
 
-  .btn{position:absolute;z-index:4;bottom:30px;height:56px;background:var(--pink);color:var(--ink);font-size:17px;font-weight:700;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;transition:background .15s,color .15s}
+  .btn{position:absolute;z-index:4;bottom:30px;height:56px;background:var(--c);color:var(--ink);font-size:17px;font-weight:700;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;transition:background .15s,color .15s}
   .btn:hover{background:#fff}
   .btn:disabled{opacity:.35;pointer-events:none}
   .btn span{font-weight:500;font-size:14px;opacity:.85;white-space:nowrap}
   #in1{left:30px;right:calc(50% + 30px)}#in2{left:calc(50% + 30px);right:30px}
-  #go{left:30px;right:30px;background:var(--ink);color:#fff;box-shadow:0 0 0 1px rgba(255,111,176,.35)}
+  #go{left:30px;right:30px;background:var(--ink);color:#fff;box-shadow:0 0 0 1px rgba(30,215,96,.35)}
   #go:hover{background:#fff;color:var(--ink)}
   #go:focus-visible,.who:focus-visible{outline-color:#fff}
-  .who{position:absolute;z-index:4;top:24px;height:30px;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;color:var(--pink)}
+  .who{position:absolute;z-index:4;top:24px;height:30px;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;color:var(--c)}
   .who.on{color:var(--ink)}.who:hover{text-decoration-thickness:2px}
   #out1{right:calc(50% + 30px)}#out2{right:30px}
 
   /* right side */
   .side{display:grid;grid-template-rows:auto 1fr auto;min-width:0;min-height:0}
   .top{display:flex;align-items:baseline;gap:22px;padding:22px 30px 6px}
-  .tab{font-size:21px;font-weight:700;letter-spacing:-.02em;color:#7d777c;padding:2px 0;transition:color .15s}
+  .tab{font-size:21px;font-weight:700;letter-spacing:-.02em;color:#7f818b;padding:2px 0;transition:color .15s}
   .tab:hover,.tab.on{color:var(--text)}
-  .tab sup{font-size:12px;font-weight:600;letter-spacing:0;margin-left:3px;color:var(--pink);vertical-align:7px;line-height:0}
+  .tab sup{font-size:12px;font-weight:600;letter-spacing:0;margin-left:3px;color:var(--c);vertical-align:7px;line-height:0}
   .link{margin-left:auto;font-size:13.5px;font-weight:600;color:var(--dim)}
   .link:hover{color:var(--text)}
   .link:disabled{opacity:.4;pointer-events:none}
   .body{overflow-y:auto;padding:0 30px 16px;min-height:0}
 
   .row{position:relative;display:grid;grid-template-columns:32px 1fr auto;align-items:center;width:100%;padding:13px 0;border-bottom:2px solid var(--line)}
-  .row:after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:var(--p,0%);background:var(--pink);transition:width .9s cubic-bezier(.3,.8,.3,1)}
-  .tick{width:16px;height:16px;border:2px solid #5d575c;transition:background .12s,border-color .12s}
-  .on>.tick{background:var(--pink);border-color:var(--pink)}
-  .row:hover .tick{border-color:var(--pink)}
+  .row:after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:var(--p,0%);background:var(--c);transition:width .9s cubic-bezier(.3,.8,.3,1)}
+  .tick{width:16px;height:16px;border:2px solid #5d5f68;transition:background .12s,border-color .12s}
+  .on>.tick{background:var(--c);border-color:var(--c)}
+  .row:hover .tick{border-color:var(--c)}
   .row .t{font-size:17px;font-weight:650;letter-spacing:-.01em;min-width:0}
   .row small,.pl small{display:block;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--dim)}
   .row .n{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;padding-left:12px}
   .off .t,.off .n,.off .img{opacity:.45}
-  .row.now .n{color:var(--pink)}
+  .row.now .n{color:var(--c)}
   .bad{color:var(--bad)!important}.warn{color:var(--warn)!important}.good{color:var(--ok)!important}
-  .busy .row,.busy .pl{cursor:default}.busy .row:hover .tick{border-color:#5d575c}.busy .on:hover .tick{border-color:var(--pink)}
+  .busy .row,.busy .pl{cursor:default}.busy .row:hover .tick{border-color:#5d5f68}.busy .on:hover .tick{border-color:var(--c)}
 
   .pick{display:flex;gap:16px;padding:8px 0 8px;font-size:13px;color:var(--dim)}
-  .pick button{font-weight:600;color:var(--pink);text-decoration:underline;text-underline-offset:3px}
+  .pick button{font-weight:600;color:var(--c);text-decoration:underline;text-underline-offset:3px}
   .pl{display:grid;grid-template-columns:30px 44px 1fr auto;gap:0 0;align-items:center;width:100%;padding:7px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 59px}
-  .pl .img{width:44px;height:44px;background:#2a282b center/cover}
+  .pl .img{width:44px;height:44px;background:#24262c center/cover}
   .pl .t{min-width:0;padding-left:14px;font-size:15px;font-weight:600}
   .pl .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pl .s{font-size:13px;font-weight:600;color:var(--dim);padding-left:14px}
-  .pl.now .s{color:var(--pink)}
-  .pl:hover .tick{border-color:var(--pink)}
+  .pl.now .s{color:var(--c)}
+  .pl:hover .tick{border-color:var(--c)}
+  .who2{display:grid;grid-template-columns:44px minmax(0,1fr) auto 24px;gap:0 14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+  .who2 .img{width:44px;height:44px;background:#24262c center/cover;display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--dim)}
+  .who2 input{width:100%;font-size:15px;font-weight:650;outline:none;border-bottom:1px dashed #50525c;padding-bottom:1px;-webkit-user-select:text;user-select:text;cursor:text;text-overflow:ellipsis}
+  .who2 input:hover{border-color:var(--text)}.who2 input:focus{border-bottom:1px solid var(--c);color:var(--c)}
+  .who2 small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ends{display:flex;gap:4px}.ends button{padding:4px 10px;font-weight:650;color:var(--dim)}.ends button:hover{color:var(--text)}.ends .on{background:var(--c);color:var(--ink)!important}
+  .x{color:var(--dim);font-size:18px;line-height:1;justify-self:end}.x:hover{color:var(--bad)}.x.sure{grid-column:3/5;font-size:13px;font-weight:650;color:var(--bad)}
+  .more{margin-top:16px;font-weight:700;color:var(--c)}.more:hover{color:#fff}
+  @media (max-width:1180px){.top{gap:15px;padding-left:24px;padding-right:24px}.tab{font-size:18px}.body{padding-left:24px;padding-right:24px}}
   .none{padding:22px 0;max-width:42ch;color:var(--dim);font-size:15px}
   .log{padding-top:10px;font-size:13px;line-height:1.9;color:var(--dim);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;cursor:text}
   .log time{display:inline-block;width:70px;color:var(--faint);font-variant-numeric:tabular-nums}
@@ -92,7 +101,7 @@
   .opt{display:flex;gap:4px;margin-left:-9px}
   .opt button{padding:3px 9px;font-weight:600;color:var(--dim)}
   .opt button:hover{color:var(--text)}
-  .opt button.on{background:var(--pink);color:var(--ink)}
+  .opt button.on{background:var(--c);color:var(--ink)}
   .set p{grid-column:1/-1;font-size:13px;color:var(--dim)}
 
   /* first-time setup */
@@ -102,22 +111,22 @@
   .setup h1{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.35}
   .setup>p{color:var(--dim);max-width:52ch;margin:8px 0 14px;font-size:14.5px}
   .setup li{list-style:none;display:grid;grid-template-columns:36px 1fr;padding:15px 0;border-top:1px solid var(--line);font-size:15px}
-  .setup li>i{font-style:normal;font-weight:700;font-size:21px;line-height:1.1;color:var(--pink)}
+  .setup li>i{font-style:normal;font-weight:700;font-size:21px;line-height:1.1;color:var(--c)}
   .setup li b{font-weight:650}
   .setup li small{display:block;color:var(--dim);font-size:13.5px;margin-top:2px}
-  .act{display:inline-block;margin-top:11px;height:38px;padding:0 16px;font-weight:700;background:var(--pink);color:var(--ink)}
+  .act{display:inline-block;margin-top:11px;height:38px;padding:0 16px;font-weight:700;background:var(--c);color:var(--ink)}
   .act:hover{background:#fff}
   .copy{display:flex;align-items:center;margin-top:11px;border-bottom:2px solid var(--line);font-weight:600;width:100%;height:38px;justify-content:space-between}
-  .copy em{font-style:normal;font-weight:700;color:var(--pink)}
+  .copy em{font-style:normal;font-weight:700;color:var(--c)}
   .copy:hover em{color:#fff}
   .key{display:flex;margin-top:8px;border-bottom:2px solid var(--line)}
-  .key:focus-within{border-color:var(--pink)}
+  .key:focus-within{border-color:var(--c)}
   .key input{flex:1;min-width:0;height:38px;outline:none;-webkit-user-select:text;user-select:text;cursor:text;font-weight:600}
   .key input::placeholder{color:var(--faint);font-weight:400}
-  .key button{font-weight:700;color:var(--pink);padding-left:14px}
+  .key button{font-weight:700;color:var(--c);padding-left:14px}
 
   /* strip above Spotify's own pages */
-  .bar{display:none;height:100vh;align-items:center;gap:20px;padding:0 24px;background:var(--pink);color:var(--ink)}
+  .bar{display:none;height:100vh;align-items:center;gap:20px;padding:0 24px;background:var(--c);color:var(--ink)}
   .bar .msg{flex:1;min-width:0;font-weight:700;font-size:17px;line-height:1.25}
   .bar small{display:block;font-weight:500;font-size:13.5px}
   .bar button{height:38px;padding:0 4px;font-weight:700;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
@@ -157,17 +166,18 @@
   <section class="side">
     <div class="setup">
       <h1>set up once</h1>
-      <p>Spotify only lets a tool in with a key you make yourself. It's free and takes a couple of minutes, but the account that makes it needs Premium.</p>
+      <p>Spotify needs a free key, made by any account that has Premium. Account 1 and account 2 don't need Premium themselves, so the key can come from a third account.</p>
       <ol>
-        <li><i>1</i><div><b>Create an app on Spotify's developer page</b><small>Any name and description will do. The page opens right here.</small><button class="act" id="dev">open the page</button></div></li>
-        <li><i>2</i><div><b>Give it this redirect URI and tick Web API</b><button class="copy" id="uri"><span></span><em>copy</em></button></div></li>
-        <li><i>3</i><div><b>Add your other account under User Management</b><small>Its name and the email it uses. Spotify turns it away otherwise.</small></div></li>
-        <li><i>4</i><div><b>The client ID gets picked up from your app's page</b><small>If it doesn't, paste it in.</small><form class="key" id="key"><input id="keyIn" placeholder="client ID, 32 characters" spellcheck="false" autocomplete="off" aria-label="client ID"><button>save</button></form></div></li>
+        <li><i>1</i><div><b>Log in with the Premium account and press Create app</b><small>You're not building anything, that's what Spotify calls making a key.</small><button class="act" id="dev">open the page</button></div></li>
+        <li><i>2</i><div><b>Fill in the form and save</b><small>Any name and description will do. Tick Web API and paste this as the redirect URI:</small><button class="copy" id="uri"><span></span><em>copy</em></button></div></li>
+        <li><i>3</i><div><b>Open User Management and add account 1 and account 2</b><small>Type the name and Spotify email of each one. Account 1 is the old one, account 2 is the new one. Leave out the account you made the key with.</small></div></li>
+        <li><i>4</i><div><b>Press done at the top, the key is saved for you</b><small>If it isn't, copy the Client ID from that same Spotify page (32 letters and numbers) and paste it here.</small><form class="key" id="key"><input id="keyIn" placeholder="client ID, 32 characters" spellcheck="false" autocomplete="off" aria-label="client ID"><button>save</button></form></div></li>
       </ol>
     </div>
     <div class="top">
       <button class="tab on" data-t="library">library</button>
       <button class="tab" data-t="playlists">playlists<sup id="nP"></sup></button>
+      <button class="tab" data-t="accounts">accounts<sup id="nA"></sup></button>
       <button class="tab" data-t="log">log<sup id="nL"></sup></button>
       <button class="link" id="again">refresh</button>
     </div>
@@ -242,6 +252,7 @@ function fly(img){
 /* ---------------------------------------------------------------- words on the tanks */
 const put = (q, s) => all(q).forEach(e => { if (e.textContent !== s) e.textContent = s; });
 function time(s){ if (s < 50) return 'under a minute'; const m = Math.round(s / 60); if (m < 60) return many(m, 'minute'); const h = Math.floor(m / 60); return h + (h === 1 ? ' hour' : ' hours') + (m % 60 ? ' ' + m % 60 + ' min' : ''); }
+const about = s => (s < 50 ? '' : 'about ') + time(s);
 const hm = u => new Date(u * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const cat = k => S.cats.find(c => c.id === k);
 function todo(){ let n = 0; for (const c of S.cats) if (c.on) n += c.id === 'playlists' ? rows.filter(r => r.on && (!r.status || r.status === 'now')).length : Math.max(0, c.total - c.have - c.done - c.failed); return n; }
@@ -254,16 +265,16 @@ function sideText(v, other){
 function tanks(){
   const a = S.src, d = S.dst, both = a.ready && d.ready, key = !!S.clientId;
   // account 1
-  let t = sideText(a) || (a.ready ? [a.name, many(cat('liked').total, 'liked song') + ', ' + many(rows.length, 'playlist')] : a.name ? [a.name, 'library not read yet'] : ["the account you're copying", 'only ever read, never changed']);
+  let t = sideText(a) || (a.ready ? [a.name, many(cat('liked').total, 'liked song') + ', ' + many(rows.length, 'playlist')] : a.name ? [a.name, 'library not read yet'] : ['account 1, the old one', 'only ever read, never changed']);
   if (S.busy && S.now.name && !S.wait) t = [S.now.name, S.now.by];
   put('.t1 .big', 'from'); put('.t1 .cap', t[0]); put('.t1 .sub', t[1]);
   T1.goal = a.ready ? 1 : a.scan ? .3 : 0; T1.stir = !!a.scan;
   // account 2
-  let big = 'to'; t = sideText(d) || (d.ready ? [d.name, 'nothing gets removed from it'] : d.name ? [d.name, 'library not read yet'] : ['the account that gets everything', '']);
+  let big = 'to'; t = sideText(d) || (d.ready ? [d.name, 'nothing gets removed from it'] : d.name ? [d.name, 'library not read yet'] : ['account 2, the new one', 'everything gets copied here']);
   const pct = Math.min(99, Math.floor(S.pct)), left = todo();
   let lv = d.ready ? (both ? S.pct / 100 : 0) : d.scan ? .12 : 0;
   if (S.busy){
-    big = pct + '%'; t = [S.phase, S.left > 3 ? 'about ' + time(S.left) + ' left' : 'nearly there'];
+    big = pct + '%'; t = [S.phase, S.left > 3 ? about(S.left) + ' left' : 'nearly there'];
     if (S.wait) t = ['Spotify asked for a break', 'carries on by itself at ' + hm(S.wait) + (S.quota ? ", that's the limit for new apps" : '')];
     lv = Math.max(.02, S.pct / 100 * .985);
   } else if (!d.scan && !d.issue && both){
@@ -280,7 +291,7 @@ function tanks(){
   btn(b1, a); btn(b2, d);
   g.style.display = both ? '' : 'none';
   $('goT').textContent = S.busy ? 'stop' : S.ended === 'stopped' || S.ended === 'error' ? 'continue' : left ? 'copy' : 'check again';
-  $('goS').textContent = S.busy ? 'you can close the window' : left ? num(left) + ' to copy, about ' + time(S.left) : '';
+  $('goS').textContent = S.busy ? 'you can close the window' : left ? num(left) + ' to copy, ' + about(S.left) : '';
   for (const [b, v] of [[$('out1'), a], [$('out2'), d]]){ b.style.display = v.name || v.issue === 'notadded' ? '' : 'none'; b.disabled = S.busy || !!v.scan; b.style.visibility = b.disabled ? 'hidden' : ''; }
   $('out2').textContent = d.issue === 'notadded' ? 'log in again' : 'change'; $('out1').textContent = a.issue === 'notadded' ? 'log in again' : 'change';
   if (lastN !== null && S.now.n !== lastN && S.busy) fly(S.now.img); lastN = S.now.n;
@@ -291,7 +302,8 @@ function tanks(){
 const label = {liked:'liked songs', playlists:'playlists', albums:'albums', artists:'artists', shows:'podcasts', episodes:'episodes', audiobooks:'audiobooks'};
 const badLine = l => /✗/.test(l);
 function draw(force){
-  const key = tab + (tab === 'library' ? JSON.stringify([S.cats, S.busy, S.src.ready, S.dst.ready, S.ended, S.rowsVer]) : tab === 'log' ? S.logs.length + (S.logs.at(-1) || '') : S.rowsVer + '|' + S.busy);
+  if (document.activeElement?.closest('.who2') && document.activeElement.tagName === 'INPUT') return;
+  const key = tab + (tab === 'library' ? JSON.stringify([S.cats, S.busy, S.src.ready, S.dst.ready, S.ended, S.rowsVer]) : tab === 'log' ? S.logs.length + (S.logs.at(-1) || '') : tab === 'accounts' ? JSON.stringify([S.accounts, S.busy, !!S.src.scan, !!S.dst.scan]) : S.rowsVer + '|' + S.busy);
   if (!force && key === drawn) return; drawn = key;
   const box = $('body'), out = [];
   if (tab === 'library'){
@@ -321,6 +333,21 @@ function draw(force){
         e.append(el('span', 'tick'), im, t, el('span', 's ' + (col[r.status] || ''), word[r.status] || '')); e.onclick = () => S.busy || post('pick', r.id); out.push(e);
       }
     }
+  } else if (tab === 'accounts'){
+    const lock = S.busy || !!(S.src.scan || S.dst.scan);
+    if (!S.accounts.length) out.push(el('div', 'none', 'Every account you log in to is remembered here, so you only do it once. Give them any name you like.'));
+    for (const a of S.accounts){
+      const r = el('div', 'who2'), im = el('span', 'img', url(a.image) === 'none' ? (a.label[0] || '?').toUpperCase() : ''), t = el('div'), i = el('input'), ends = el('div', 'ends'), x = el('button', 'x', '×');
+      im.style.backgroundImage = url(a.image); i.value = a.label; i.maxLength = 40; i.spellcheck = false; i.title = 'click to rename'; i.setAttribute('aria-label', 'name for ' + a.name);
+      i.onkeydown = e => { if (e.key === 'Enter') i.blur(); if (e.key === 'Escape'){ i.value = a.label; i.blur(); } };
+      i.onblur = () => { const v = i.value.trim(); if (v !== a.label) post('rename', a.id + ' ' + v); drawn = ''; };
+      t.append(i, el('small', a.dead ? 'bad' : '', a.dead ? 'signed out, pick a side to log in again' : a.label !== a.name ? a.name + ' on Spotify' : a.write ? 'on Spotify' : 'copying to it needs one more login'));
+      for (const [s, w] of [['src', 'from'], ['dst', 'to']]){ const b = el('button', a.on === s ? 'on' : '', w); b.disabled = lock; b.setAttribute('aria-pressed', a.on === s); b.onclick = () => post('use', s + ' ' + a.id); ends.append(b); }
+      x.title = 'remove'; x.setAttribute('aria-label', 'remove ' + a.label); x.disabled = lock;
+      x.onclick = () => { if (x.classList.contains('sure')) return post('remove', a.id); ends.remove(); x.classList.add('sure'); x.textContent = 'remove login?'; setTimeout(() => draw(true), 3000); };
+      r.append(im, t, ends, x); out.push(r);
+    }
+    if (!lock){ const b = el('button', 'more', S.accounts.length ? '+ log in to another account' : '+ log in to an account'); b.onclick = () => post('login', 'add'); out.push(b); }
   } else {
     const l = el('div', 'log'); if (!S.logs.length) l.append(el('div', '', 'Nothing has happened yet.'));
     S.logs.forEach(x => { const d = el('div', badLine(x) ? 'bad' : /  \?|asked for a break/.test(x) ? 'warn' : /✓|Finished|checked/.test(x) ? 'good' : ''); d.append(el('time', '', x.slice(0, 8)), x.slice(10)); l.append(d); }); out.push(l);
@@ -331,10 +358,11 @@ function draw(force){
 /* ---------------------------------------------------------------- the strip above Spotify's pages */
 const BARS = {
   setup: ['log in and press create app', 'use the copied address as the redirect URI and tick Web API', 'copy the address', 'done'],
-  got: ['got the key', "last thing: add your other account's email under User Management", '', 'done'],
+  got: ['got the key', 'last thing: add account 1 and account 2 under User Management, with their emails', '', 'done'],
   users: ['add the account Spotify turned away', 'its name and email go under User Management', '', 'done'],
-  'login-src': ["log in to the account you're copying from", 'this side is only read, never changed', 'use my browser', 'cancel'],
-  'login-dst': ["log in to the account that gets everything", "it's a fresh sign-in, so use the other account", 'use my browser', 'cancel'],
+  'login-src': ['log in to account 1, the old one', 'this side is only read, never changed', 'use my browser', 'cancel'],
+  'login-dst': ['log in to account 2, the new one', 'everything gets copied to this one', 'use my browser', 'cancel'],
+  'login-add': ['log in to the account you want to save', 'you can use it on either side afterwards', 'use my browser', 'cancel'],
   redirect: ["Spotify doesn't know the return address yet", "add it as a redirect URI in your app's settings, then try again", 'copy the address', 'close'],
   client: ["Spotify doesn't know this client ID", 'press client ID on the right and set it up again', '', 'close'],
 };
@@ -352,7 +380,7 @@ $('dev').onclick = async () => { await copy($('uri').querySelector('em')); post(
 $('uri').onclick = () => copy($('uri').querySelector('em'));
 $('key').onsubmit = e => { e.preventDefault(); const v = $('keyIn').value.trim(); if (/^[0-9a-f]{32}$/i.test(v)) post('client', v); else { $('keyIn').value = ''; $('keyIn').placeholder = 'that is not a client ID, it has 32 letters and digits'; } };
 for (const [b, s] of [[$('in1'), 'src'], [$('in2'), 'dst']]) b.onclick = () => b.dataset.a ? post(b.dataset.a) : post('login', s);
-for (const [b, s] of [[$('out1'), 'src'], [$('out2'), 'dst']]) b.onclick = () => post('login', s);
+for (const [b, s] of [[$('out1'), 'src'], [$('out2'), 'dst']]) b.onclick = () => all('[data-t=accounts]')[0].click();
 $('go').onclick = () => post(S.busy ? 'stop' : todo() || S.ended === 'stopped' || S.ended === 'error' ? 'start' : 'rescan');
 $('again').onclick = () => tab === 'log' ? post('forget') : post('rescan');
 all('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; all('.tab').forEach(x => x.classList.toggle('on', x === b)); if (tab === 'log') $('nL').textContent = ''; draw(true); if (tab !== 'log') $('body').scrollTop = 0; paint(); });
@@ -362,7 +390,8 @@ function paint(){
   const n = cat('liked').total - cat('liked').have;
   $('ordE').textContent = S.quick ? 'Added 40 at a time, so songs can end up shuffled within each 40.' : 'Added one by one, oldest first, because Spotify sorts by the second a song was added.';
   $('again').textContent = tab === 'log' ? 'change client ID' : 'refresh'; $('again').disabled = S.busy || !!(S.src.scan || S.dst.scan) || (tab !== 'log' && !S.src.name);
-  $('nP').textContent = rows.length || '';
+  $('nP').textContent = rows.length || ''; $('nA').textContent = S.accounts.length || '';
+  $('again').style.display = tab === 'accounts' ? 'none' : '';
   $('app').classList.toggle('needkey', !S.clientId); $('app').classList.toggle('busy', S.busy);
   $('uri').firstChild.textContent = S.redirect;
 }

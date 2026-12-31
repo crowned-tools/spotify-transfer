@@ -4,17 +4,19 @@ Copies a Spotify library to another account: playlists (order, descriptions, cus
 
 Use it in your browser at [keys.crowned.tools/transfer-spotify-account](https://keys.crowned.tools/transfer-spotify-account), or get the Windows app from the [releases page](https://github.com/crownedtools/downloads/releases).
 
+The app is the better one for big libraries: it keeps copying with the window closed, and its accounts tab remembers every account you log in to, with names you can edit.
+
 The old account is only ever read, and nothing is deleted from either one. You can stop at any point and it carries on from there.
 
 ## Setup, once
 
-Spotify makes everyone use their own free key, and the account that makes it needs Premium.
+Spotify needs a free key, made by any account that has Premium. The two accounts you copy between don't need Premium themselves.
 
 1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and press **Create app**. Any name and description will do.
 2. Tick **Web API** and add the redirect URI:
    - Windows app: `http://127.0.0.1:8888/callback`
    - Website: `https://keys.crowned.tools/transfer-spotify-account`
-3. Under **User Management**, add your other account's name and email.
+3. Under **User Management**, add the name and Spotify email of account 1 (old) and account 2 (new), leaving out the one that made the key.
 4. Copy the client ID into the tool, then log in to both accounts.
 
 ## Good to know

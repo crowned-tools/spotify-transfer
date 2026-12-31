@@ -35,7 +35,10 @@ const (
 
 type account struct {
 	mu      sync.Mutex
-	Side    string    `json:"side"`
+	Side    string    `json:"side,omitempty"` // only in files saved by 2.0
+	Label   string    `json:"label"`          // the name the user gave it
+	Write   bool      `json:"write"`          // allowed to be copied to
+	Dead    bool      `json:"dead"`           // needs a fresh login
 	Access  string    `json:"access"`
 	Refresh string    `json:"refresh"`
 	Expires time.Time `json:"expires"`
@@ -119,6 +122,13 @@ func tokenCall(ctx context.Context, v url.Values) (*tokenResp, error) {
 		return &t, nil
 	}
 	return nil, last
+}
+
+func (a *account) shown() string {
+	if a.Label != "" {
+		return a.Label
+	}
+	return a.Name
 }
 
 func (a *account) take(t *tokenResp) {

@@ -126,6 +126,10 @@ func seed() {
 	x := &pl{ID: "dstown", Name: "already here", Owner: "new", Items: []string{"spotify:track:zz"}}
 	lists[x.ID] = x
 	d.Lists = []string{x.ID}
+	for _, n := range []string{"jordan.k", "tasha_beats"} {
+		users[n] = &user{ID: n, Name: n, Lib: map[string][]saved{}}
+		add(users[n], "tracks", "track", 9)
+	}
 }
 
 func sorted(v []saved) []saved { // newest first; same second = no promised order
@@ -179,8 +183,8 @@ func main() {
 		if strings.Contains(q.Get("scope"), "modify") {
 			who = "new"
 		}
-		if o := os.Getenv("SAME"); o != "" {
-			who = "old"
+		if o, _ := os.ReadFile("/tmp/who"); len(o) > 0 {
+			who = strings.TrimSpace(string(o))
 		}
 		http.Redirect(w, r, q.Get("redirect_uri")+"?code="+who+"&state="+q.Get("state"), 302)
 	})
@@ -229,7 +233,7 @@ func main() {
 			fail(w, 401, "bad token")
 			return
 		}
-		if u.ID == "old" && r.Method != "GET" {
+		if (u.ID == "old" || u.ID == "jordan.k") && r.Method != "GET" {
 			fmt.Println("!!! WRITE TO SOURCE", r.Method, r.URL)
 			fail(w, 403, "insufficient scope")
 			return

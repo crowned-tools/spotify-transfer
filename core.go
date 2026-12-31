@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -26,7 +27,7 @@ var (
 
 const (
 	appName   = "Spotify Transfer"
-	buildID   = "2.0.0"
+	buildID   = "2.1.0"
 	dashboard = "https://developer.spotify.com/dashboard"
 )
 
@@ -51,6 +52,8 @@ type Config struct {
 	Quick    bool            `json:"quick"`
 	Off      map[string]bool `json:"off"`  // kinds left out
 	Skip     map[string]bool `json:"skip"` // playlists left out
+	Src      string          `json:"src"`  // the accounts last picked
+	Dst      string          `json:"dst"`
 }
 
 type Now struct {
@@ -65,7 +68,8 @@ var (
 	cfg     Config
 	dataDir string
 
-	acc     = map[string]*account{}
+	saved   = []*account{}          // every account that has been logged in, newest last
+	acc     = map[string]*account{} // which of them are on each side
 	libs    = map[string]*library{}
 	scans   = map[string]string{}
 	issues  = map[string]string{} // per side: "", "notadded", or a sentence
@@ -129,15 +133,51 @@ func loadConfig() {
 	}
 	if raw, err := os.ReadFile(filepath.Join(dataDir, "accounts.bin")); err == nil {
 		if raw, err = unseal(raw); err == nil {
-			var as []*account
-			_ = json.Unmarshal(raw, &as)
-			for _, a := range as {
-				if a.Client == cfg.ClientID && a.Refresh != "" {
-					acc[a.Side] = a
-				}
-			}
+			_ = json.Unmarshal(raw, &saved)
 		}
 	}
+	for _, a := range saved {
+		if a.Side == "src" && cfg.Src == "" { // from 2.0, which only knew two accounts
+			cfg.Src = a.ID
+		} else if a.Side == "dst" && cfg.Dst == "" {
+			cfg.Dst = a.ID
+		}
+		a.Write, a.Side = a.Write || a.Side == "dst", ""
+	}
+	if a := findAccount(cfg.Src); a != nil && !a.Dead {
+		acc["src"] = a
+	}
+	if a := findAccount(cfg.Dst); a != nil && !a.Dead && a.Write && cfg.Dst != cfg.Src {
+		acc["dst"] = a
+	}
+	rebuild()
+}
+
+func findAccount(id string) *account { // call with mu held
+	for _, a := range saved {
+		if a.ID == id {
+			return a
+		}
+	}
+	return nil
+}
+
+// useLocked puts a saved account on one side (nil clears it)
+func useLocked(side string, a *account) {
+	id := ""
+	if a == nil {
+		delete(acc, side)
+	} else {
+		acc[side], id = a, a.ID
+	}
+	if side == "src" {
+		cfg.Src = id
+	} else {
+		cfg.Dst = id
+	}
+	delete(libs, side)
+	issues[side], ended, note, runErr = "", "", "", ""
+	saveConfigLocked()
 	rebuild()
 }
 
@@ -149,18 +189,17 @@ func saveAccounts() {
 	saveMu.Lock()
 	defer saveMu.Unlock()
 	mu.Lock()
-	var as []*account
-	for _, a := range acc {
-		as = append(as, a)
+	live, as := append([]*account{}, saved...), []*account{}
+	for _, a := range live { // names and flags are guarded by mu, tokens by the account's own lock
+		as = append(as, &account{Client: a.Client, ID: a.ID, Name: a.Name, Image: a.Image, Label: a.Label, Write: a.Write, Dead: a.Dead})
 	}
 	mu.Unlock()
-	for _, a := range as {
+	for i, a := range live {
 		a.mu.Lock()
-	}
-	raw, _ := json.Marshal(as)
-	for _, a := range as {
+		as[i].Access, as[i].Refresh, as[i].Expires = a.Access, a.Refresh, a.Expires
 		a.mu.Unlock()
 	}
+	raw, _ := json.Marshal(as)
 	if raw, err := seal(raw); err == nil {
 		writeFile(filepath.Join(dataDir, "accounts.bin"), raw)
 	}
@@ -250,7 +289,7 @@ func countRows() {
 
 func startLogin(side string) {
 	mu.Lock()
-	if busy || cfg.ClientID == "" || (side != "src" && side != "dst") {
+	if busy || cfg.ClientID == "" || (side != "src" && side != "dst" && side != "add") {
 		mu.Unlock()
 		return
 	}
@@ -258,7 +297,7 @@ func startLogin(side string) {
 		pending.ln.Close()
 	}
 	scopes := readScopes
-	if side == "dst" {
+	if side != "src" {
 		scopes = writeScopes
 	}
 	l := &login{side: side, verifier: randStr(48), state: randStr(16)}
@@ -278,7 +317,7 @@ func startLogin(side string) {
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprint(w, `<body style="background:#ff6fb0;color:#1c0812;font:700 40px 'Segoe UI',sans-serif;padding:60px">done, go back to spotify transfer</body>`)
+			fmt.Fprint(w, `<body style="background:#1ed760;color:#06170c;font:700 40px 'Segoe UI',sans-serif;padding:60px">done, go back to spotify transfer</body>`)
 			go callback("http://127.0.0.1:8888" + r.URL.RequestURI())
 		}))
 	}
@@ -359,7 +398,7 @@ func finishLogin(l *login, code string) error {
 	if err != nil {
 		return err
 	}
-	a := &account{Side: l.side, Client: id}
+	a := &account{Client: id, Write: l.side != "src"}
 	a.take(t)
 	var me struct {
 		ID     string  `json:"id"`
@@ -376,23 +415,95 @@ func finishLogin(l *login, code string) error {
 	if a.Name == "" {
 		a.Name = me.ID
 	}
-	other := "dst"
-	if l.side == "dst" {
-		other = "src"
-	}
 	mu.Lock()
+	other := map[string]string{"src": "dst", "dst": "src"}[l.side]
 	if o := acc[other]; o != nil && o.ID == a.ID {
 		mu.Unlock()
-		return fmt.Errorf("that's %s again, this side needs the other account", a.Name)
+		return fmt.Errorf("that's %s again, this side needs the other account", o.shown())
 	}
-	acc[l.side] = a
-	delete(libs, l.side)
-	issues[l.side], ended, note, runErr = "", "", "", ""
-	rebuild()
+	if old := findAccount(a.ID); old != nil { // known already: keep its name, refresh its login
+		old.mu.Lock()
+		if a.Write || !old.Write || old.Dead {
+			old.Access, old.Refresh, old.Expires, old.Client, old.Write = a.Access, a.Refresh, a.Expires, a.Client, a.Write
+		}
+		old.Name, old.Image, old.Dead = a.Name, a.Image, false
+		old.mu.Unlock()
+		a = old
+	} else {
+		saved = append(saved, a)
+	}
+	if l.side != "add" {
+		useLocked(l.side, a)
+	}
 	mu.Unlock()
 	saveAccounts()
-	addLog("Signed in as %s.", a.Name)
+	addLog("Signed in as %s.", a.shown())
+	if l.side == "add" {
+		return nil
+	}
 	return scan(ctx, l.side)
+}
+
+// pickAccount moves a saved account to a side, without another login
+func pickAccount(side, id string) {
+	mu.Lock()
+	a, other := findAccount(id), map[string]string{"src": "dst", "dst": "src"}[side]
+	if busy || a == nil || other == "" || scans[side] != "" || scans[other] != "" || acc[side] == a {
+		mu.Unlock()
+		return
+	}
+	if a.Dead || (side == "dst" && !a.Write) {
+		mu.Unlock()
+		startLogin(side)
+		return
+	}
+	if acc[other] == a { // it was on the other side: swap if that works, else just move it
+		was := acc[side]
+		if other == "dst" && was != nil && !was.Write {
+			was = nil
+		}
+		useLocked(other, was)
+	}
+	useLocked(side, a)
+	mu.Unlock()
+	go scanSide(side)
+	go scanSide(other)
+}
+
+func renameAccount(id, label string) {
+	if r := []rune(strings.Join(strings.Fields(label), " ")); len(r) > 40 {
+		label = string(r[:40])
+	} else {
+		label = string(r)
+	}
+	mu.Lock()
+	a := findAccount(id)
+	if a != nil {
+		if label == a.Name {
+			label = ""
+		}
+		a.Label = label
+	}
+	mu.Unlock()
+	saveAccounts()
+}
+
+func removeAccount(id string) {
+	mu.Lock()
+	a := findAccount(id)
+	if busy || a == nil || scans["src"] != "" || scans["dst"] != "" {
+		mu.Unlock()
+		return
+	}
+	for _, side := range []string{"src", "dst"} {
+		if acc[side] == a {
+			useLocked(side, nil)
+		}
+	}
+	saved = slices.DeleteFunc(saved, func(x *account) bool { return x == a })
+	mu.Unlock()
+	saveAccounts()
+	addLog("Removed %s and its saved login.", a.shown())
 }
 
 func scan(ctx context.Context, side string) error {
@@ -402,7 +513,7 @@ func scan(ctx context.Context, side string) error {
 	if a == nil {
 		return nil
 	}
-	l, err := scanLibrary(ctx, a)
+	l, err := scanLibrary(ctx, a, side)
 	if err != nil {
 		return err
 	}
@@ -427,6 +538,7 @@ func scanAll() {
 func scanSide(s string) {
 	mu.Lock()
 	skip := busy || scans[s] != "" || acc[s] == nil
+	who := acc[s]
 	if !skip {
 		scans[s] = "reading the library"
 		issues[s] = ""
@@ -440,29 +552,18 @@ func scanSide(s string) {
 	if err != nil {
 		mu.Lock()
 		if errors.Is(err, errSignedOut) {
-			delete(acc, s)
-			delete(libs, s)
-			rebuild()
-			err = errors.New("signed out, log in again")
+			who.Dead = true
+			if acc[s] == who {
+				delete(acc, s)
+				delete(libs, s)
+				rebuild()
+			}
+			err = fmt.Errorf("%s was signed out, log in again", who.shown())
 		}
 		issues[s] = err.Error()
 		mu.Unlock()
 		addLog("✗ %v", err)
 	}
-}
-
-func logout(side string) {
-	mu.Lock()
-	if busy {
-		mu.Unlock()
-		return
-	}
-	delete(acc, side)
-	delete(libs, side)
-	issues[side], ended, note = "", "", ""
-	rebuild()
-	mu.Unlock()
-	saveAccounts()
 }
 
 func closeBar() {
@@ -521,10 +622,7 @@ func setClient(id string) bool {
 	same := cfg.ClientID == id
 	if !same && !busy {
 		cfg.ClientID = id
-		acc, libs = map[string]*account{}, map[string]*library{}
-		issues = map[string]string{}
-		saveConfigLocked()
-		rebuild()
+		saveConfigLocked() // saved accounts stay, each remembers the key it was logged in with
 	}
 	mu.Unlock()
 	return !same
@@ -566,7 +664,7 @@ func startCopy() {
 	if libs["dst"] != nil {
 		libs["dst"].at = time.Time{} // look again before the next run
 	}
-	name := acc["dst"].Name
+	name := acc["dst"].shown()
 	switch {
 	case err == nil:
 		ended = "done"
@@ -591,6 +689,10 @@ func startCopy() {
 	default:
 		addLog("✗ Stopped: %v", err)
 		b.Notify("The copy stopped", "Open Spotify Transfer to carry on where it left off.")
+		if errors.Is(err, errSignedOut) { // find out which one, so the list can say so
+			go scanSide("src")
+			go scanSide("dst")
+		}
 	}
 }
 
@@ -671,7 +773,7 @@ func stateJSON(have string) []byte {
 	view := func(s string) side {
 		v := side{Scan: scans[s], Issue: issues[s], Ready: libs[s] != nil}
 		if a := acc[s]; a != nil {
-			v.Name, v.Image = a.Name, a.Image
+			v.Name, v.Image = a.shown(), a.Image
 		}
 		return v
 	}
@@ -680,8 +782,18 @@ func stateJSON(have string) []byte {
 		cs = append(cs, cats[k])
 	}
 	pct, left := progress()
+	list := []map[string]any{}
+	for _, a := range saved {
+		on := ""
+		for _, k := range []string{"src", "dst"} {
+			if acc[k] == a {
+				on = k
+			}
+		}
+		list = append(list, map[string]any{"id": a.ID, "label": a.shown(), "name": a.Name, "image": a.Image, "write": a.Write, "dead": a.Dead, "on": on})
+	}
 	st := map[string]any{
-		"clientId": cfg.ClientID, "redirect": redirectURI, "quick": cfg.Quick, "src": view("src"), "dst": view("dst"),
+		"clientId": cfg.ClientID, "redirect": redirectURI, "quick": cfg.Quick, "src": view("src"), "dst": view("dst"), "accounts": list,
 		"cats": cs, "rowsVer": rowsVer, "now": now, "phase": phase, "note": note, "error": runErr, "ended": ended, "busy": busy,
 		"pct": pct, "left": left, "logs": logs, "bar": barMode, "hint": barHint, "wait": 0, "quota": quota, "version": buildID,
 	}
@@ -732,18 +844,22 @@ func serve(ln net.Listener) {
 		mu.Lock()
 		if !busy {
 			cfg.ClientID = ""
-			acc, libs = map[string]*account{}, map[string]*library{}
-			issues = map[string]string{}
 			saveConfigLocked()
-			rebuild()
 		}
 		mu.Unlock()
-		saveAccounts()
 	})
 	do("/api/setup", func(string) { go openSetup(false) })
 	do("/api/users", func(string) { go openSetup(true) })
 	do("/api/login", func(v string) { go startLogin(v) })
-	do("/api/logout", func(v string) { go logout(v) })
+	do("/api/use", func(v string) { // "src <id>" or "dst <id>"
+		side, id, _ := strings.Cut(v, " ")
+		pickAccount(side, id)
+	})
+	do("/api/rename", func(v string) { // "<id> <new name>"
+		id, label, _ := strings.Cut(v, " ")
+		renameAccount(id, label)
+	})
+	do("/api/remove", removeAccount)
 	do("/api/back", func(string) { go closeBar() })
 	do("/api/outside", func(string) { // finish the sign-in in their normal browser
 		mu.Lock()

@@ -88,7 +88,7 @@ const (
 
 	idOpen, idQuit = 1001, 1003
 
-	bgColorRef = 0x00161415 // #151416 as BGR
+	bgColorRef = 0x00141110 // #101114 as BGR
 	barHeight  = 76
 
 	envCreateController = 3

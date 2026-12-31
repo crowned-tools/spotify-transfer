@@ -56,10 +56,10 @@ type plRow struct {
 	Detail string `json:"detail"`
 }
 
-func scanLibrary(ctx context.Context, a *account) (*library, error) {
+func scanLibrary(ctx context.Context, a *account, side string) (*library, error) {
 	l := &library{lists: map[string][]entry{}}
-	set := func(f string, x ...any) { setScan(a.Side, fmt.Sprintf(f, x...)) }
-	defer setScan(a.Side, "")
+	set := func(f string, x ...any) { setScan(side, fmt.Sprintf(f, x...)) }
+	defer setScan(side, "")
 	var err error
 	set("reading playlists")
 	if l.playlists, err = a.playlists(ctx); err != nil {
