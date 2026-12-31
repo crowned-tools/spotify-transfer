@@ -166,12 +166,12 @@
   <section class="side">
     <div class="setup">
       <h1>copy one spotify account to another</h1>
-      <p style="color:var(--c);font-size:17px;font-weight:650;margin-bottom:0">You need one Premium account to set this up.</p>
-      <p>It only makes the free key. The two accounts you copy between can both be free.</p>
+      <p style="color:var(--c);font-size:17px;font-weight:650;margin-bottom:0">Account 2 needs Premium. Account 1 doesn't.</p>
+      <p>Account 1 is the old one, account 2 is the new one. You only set this up once.</p>
       <ol>
-        <li><i>1</i><div><b>Log in with an account that has Premium and press Create app</b><small>Don't use account 1 if its Premium has ended. Create app is just what Spotify calls making a key.</small><button class="act" id="dev">open the page</button></div></li>
+        <li><i>1</i><div><b>Log in with account 2 and press Create app</b><small>This gets you a free key from Spotify. You're not building anything.</small><button class="act" id="dev">open the page</button></div></li>
         <li><i>2</i><div><b>Fill in the form and save</b><small>Any name and description will do. Tick Web API and paste this as the redirect URI:</small><button class="copy" id="uri"><span></span><em>copy</em></button></div></li>
-        <li><i>3</i><div><b>Open User Management and add account 1 and account 2</b><small>Type the name and Spotify email of each one. Account 1 is the old one, account 2 is the new one. Leave out the account you made the key with.</small></div></li>
+        <li><i>3</i><div><b>Open User Management and add account 1</b><small>Type its name and Spotify email. Account 2 made the key, so it's already in.</small></div></li>
         <li><i>4</i><div><b>Press done at the top, the key is saved for you</b><small>If it isn't, copy the Client ID from that same Spotify page (32 letters and numbers) and paste it here.</small><form class="key" id="key"><input id="keyIn" placeholder="client ID, 32 characters" spellcheck="false" autocomplete="off" aria-label="client ID"><button>save</button></form></div></li>
       </ol>
     </div>
@@ -266,12 +266,12 @@ function sideText(v, other){
 function tanks(){
   const a = S.src, d = S.dst, both = a.ready && d.ready, key = !!S.clientId;
   // account 1
-  let t = sideText(a) || (a.ready ? [a.name, many(cat('liked').total, 'liked song') + ', ' + many(rows.length, 'playlist')] : a.name ? [a.name, 'library not read yet'] : ['account 1, the old one', 'can be free, only ever read']);
+  let t = sideText(a) || (a.ready ? [a.name, many(cat('liked').total, 'liked song') + ', ' + many(rows.length, 'playlist')] : a.name ? [a.name, 'library not read yet'] : ['account 1, the old one', 'no Premium needed, only ever read']);
   if (S.busy && S.now.name && !S.wait) t = [S.now.name, S.now.by];
   put('.t1 .big', 'from'); put('.t1 .cap', t[0]); put('.t1 .sub', t[1]);
   T1.goal = a.ready ? 1 : a.scan ? .3 : 0; T1.stir = !!a.scan;
   // account 2
-  let big = 'to'; t = sideText(d) || (d.ready ? [d.name, 'nothing gets removed from it'] : d.name ? [d.name, 'library not read yet'] : ['account 2, the new one', 'can be free too']);
+  let big = 'to'; t = sideText(d) || (d.ready ? [d.name, 'nothing gets removed from it'] : d.name ? [d.name, 'library not read yet'] : ['account 2, the new one', 'needs Premium']);
   const pct = Math.min(99, Math.floor(S.pct)), left = todo();
   let lv = d.ready ? (both ? S.pct / 100 : 0) : d.scan ? .12 : 0;
   if (S.busy){
@@ -358,8 +358,8 @@ function draw(force){
 
 /* ---------------------------------------------------------------- the strip above Spotify's pages */
 const BARS = {
-  setup: ['log in and press create app', 'use the copied address as the redirect URI and tick Web API', 'copy the address', 'done'],
-  got: ['got the key', 'last thing: add account 1 and account 2 under User Management, with their emails', '', 'done'],
+  setup: ['log in with account 2 and press create app', 'use the copied address as the redirect URI and tick Web API', 'copy the address', 'done'],
+  got: ['got the key', 'last thing: add account 1 under User Management, with its email', '', 'done'],
   users: ['add the account Spotify turned away', 'its name and email go under User Management', '', 'done'],
   'login-src': ['log in to account 1, the old one', 'this side is only read, never changed', 'use my browser', 'cancel'],
   'login-dst': ['log in to account 2, the new one', 'everything gets copied to this one', 'use my browser', 'cancel'],
