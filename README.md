@@ -26,6 +26,10 @@ Spotify needs a free key, made by an account that has Premium. The new account (
 - Playlists made by other people get followed, not copied.
 - Sign-ins stay on your device. The website keeps them in the browser tab, the app encrypts them with your Windows login.
 
+## Updates
+
+The Windows app updates itself from the releases page. It looks for tags named `spotify-transfer-X.Y.Z` with a file `spotify-transfer-X.Y.Z.zip` that holds `Spotify Transfer.exe`, checks the file against GitHub's SHA-256, and uses the new version the next time it opens. For a new release, change `buildID` in `core.go` to the same number.
+
 ## Building
 
 Windows app: `sh build.sh`, with Go and Python 3. The website version is the single file `web/index.html`.

@@ -44,5 +44,6 @@ func main() {
 	loadConfig()
 	go serve(ln)
 	scanAll()
+	go updater()
 	<-h.done
 }

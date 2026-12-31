@@ -746,6 +746,7 @@ func main() {
 
 	go serve(ln)
 	scanAll()
+	go updater()
 	w.startWebView()
 
 	var m msgT

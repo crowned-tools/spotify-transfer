@@ -23,11 +23,11 @@ import (
 var (
 	appPortS = "47831"
 	dataName = "SpotifyTransfer"
+	buildID  = "2.1.0"
 )
 
 const (
 	appName   = "Spotify Transfer"
-	buildID   = "2.1.0"
 	dashboard = "https://developer.spotify.com/dashboard"
 )
 
@@ -795,7 +795,7 @@ func stateJSON(have string) []byte {
 	st := map[string]any{
 		"clientId": cfg.ClientID, "redirect": redirectURI, "quick": cfg.Quick, "src": view("src"), "dst": view("dst"), "accounts": list,
 		"cats": cs, "rowsVer": rowsVer, "now": now, "phase": phase, "note": note, "error": runErr, "ended": ended, "busy": busy,
-		"pct": pct, "left": left, "logs": logs, "bar": barMode, "hint": barHint, "wait": 0, "quota": quota, "version": buildID,
+		"pct": pct, "left": left, "logs": logs, "bar": barMode, "hint": barHint, "wait": 0, "quota": quota, "version": buildID, "update": updated,
 	}
 	if !waitTo.IsZero() {
 		st["wait"] = waitTo.Unix()
@@ -835,6 +835,13 @@ func serve(ln net.Listener) {
 		})
 	}
 	api("/api/version", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(buildID)) })
+	api("/api/copying", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if busy {
+			_, _ = w.Write([]byte("yes"))
+		}
+	})
 	api("/api/state", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write(stateJSON(r.URL.Query().Get("rows")))
@@ -916,6 +923,7 @@ func serve(ln net.Listener) {
 		}
 		mu.Unlock()
 	})
+	do("/api/restart", func(string) { restart() })
 	do("/api/show", func(string) { b.Show() })
 	do("/api/quit", func(string) { go func() { time.Sleep(200 * time.Millisecond); b.Quit() }() })
 
@@ -950,6 +958,10 @@ func listen() (net.Listener, error) {
 		return string(buf[:n]), resp.StatusCode == 200
 	}
 	if v, ok := call("/api/version"); ok && v == buildID {
+		call("/api/show")
+		return nil, nil
+	}
+	if s, ok := call("/api/copying"); ok && s == "yes" { // a freshly updated exe opened mid-copy: let the copy finish
 		call("/api/show")
 		return nil, nil
 	}
